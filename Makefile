@@ -20,6 +20,8 @@ MDTABLEFIX_RULES = --wrap --renumber --breaks --ellipsis --fences
 
 all: check-fmt lint test ## Run every commit gate
 
+# Serial: 111 tests, and the whole target takes 4 s in CI (jobs API, run
+# 45468031767), so xdist's worker start-up would cost more than it saves.
 test: ## Run the unit tests, docstring examples and workflow contracts
 	$(UV_ENV) $(UV) run --no-project --python 3.13 $(PYTEST_DEPS) python -m pytest -q
 	$(UV_ENV) $(UV) run --no-project --python 3.13 $(PYTEST_DEPS) python -m pytest -q --doctest-modules scripts
