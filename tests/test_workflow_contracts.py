@@ -388,6 +388,15 @@ RUNNER_SELECTION = (
     "&& 'ubuntu-latest' || 'ubicloud-standard-2' }}"
 )
 
+#: Smoke build runs `initdb` from a prebuilt PostgreSQL 17 on the runner, which
+#: needs `libxml2.so.2`. Ubuntu 26.04 does not provide it, so this job's hosted
+#: arm names 24.04.
+SMOKE_RUNNER_SELECTION = RUNNER_SELECTION.replace("ubuntu-latest", "ubuntu-24.04")
+RUNNER_SELECTIONS = {
+    "checks": (RUNNER_SELECTION, "ubuntu-latest"),
+    "smoke-build": (SMOKE_RUNNER_SELECTION, "ubuntu-24.04"),
+}
+
 
 def select_runner(declaration: str, *, fork: bool | None, author: str) -> str:
     """Evaluate the runner-selection expression for one event.
@@ -410,9 +419,10 @@ def select_runner(declaration: str, *, fork: bool | None, author: str) -> str:
     str
         The label the event selects.
     """
-    assert declaration == RUNNER_SELECTION, f"unmodelled expression: {declaration!r}"
+    arms = dict(RUNNER_SELECTIONS.values())
+    assert declaration in arms, f"unmodelled expression: {declaration!r}"
     hosted = bool(fork) or author == "dependabot[bot]"
-    return "ubuntu-latest" if hosted else "ubicloud-standard-2"
+    return arms[declaration] if hosted else "ubicloud-standard-2"
 
 
 @pytest.mark.parametrize(
@@ -434,8 +444,12 @@ def test_every_ci_job_lands_where_the_event_requires(
     """
     for job, spec in ci["jobs"].items():
         landed = select_runner(spec["runs-on"], fork=fork, author=author)
-        assert landed == expected, (
-            f"{job}: {event} lands on {landed!r}, not {expected!r}"
+        if expected == "ubuntu-latest":
+            expected_here = RUNNER_SELECTIONS[job][1]
+        else:
+            expected_here = expected
+        assert landed == expected_here, (
+            f"{job}: {event} lands on {landed!r}, not {expected_here!r}"
         )
 
 
@@ -448,9 +462,9 @@ def test_ci_jobs_run_on_ubicloud_standard_2_except_for_forks_and_dependabot(
     ``github.actor`` stand-in or swapped arms all fail.
     """
     for job, spec in ci["jobs"].items():
-        assert spec["runs-on"] == RUNNER_SELECTION, (
-            f"{job}: must select its runner by {RUNNER_SELECTION!r}, "
-            f"got {spec['runs-on']!r}"
+        selection = RUNNER_SELECTIONS[job][0]
+        assert spec["runs-on"] == selection, (
+            f"{job}: must select its runner by {selection!r}, got {spec['runs-on']!r}"
         )
 
 

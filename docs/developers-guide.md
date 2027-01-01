@@ -96,7 +96,8 @@ Updating the image digest: run
   obtain an Ubicloud runner) or one Dependabot opened (hosted minutes cost
   nothing on a public repository, and the pull request's author is tested, not
   `github.actor`, which is whoever triggered the run) falls back to
-  `ubuntu-latest`; a Dependabot pull request therefore builds cold. A `checks`
+  `ubuntu-latest` (`ubuntu-24.04` for `smoke-build`, whose PostgreSQL 17 needs
+  `libxml2.so.2`); a Dependabot pull request therefore builds cold. A `checks`
   job runs `make check-fmt`, markdownlint, the pinned `install-yaml-lint`
   action, `make lint MDLINT=true` (shellcheck, ruff, yamllint and actionlint;
   the markdownlint action has already linted the Markdown) and `make test`; a
