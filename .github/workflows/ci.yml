@@ -22,9 +22,12 @@ jobs:
     # the run, so a person pushing to a Dependabot branch would flip the
     # runner. The continuation stays at this indent: a deeper one keeps its
     # line break inside the expression.
+    # Setting the repository variable UBICLOUD_RUNNERS to 'off' also selects
+    # the hosted arm; unset, it changes nothing.
     runs-on: >-
       ${{ (github.event.pull_request.head.repo.fork
-      || github.event.pull_request.user.login == 'dependabot[bot]')
+      || github.event.pull_request.user.login == 'dependabot[bot]'
+      || vars.UBICLOUD_RUNNERS == 'off')
       && 'ubuntu-latest' || 'ubicloud-standard-2' }}
     timeout-minutes: 15
     steps:
@@ -66,7 +69,8 @@ jobs:
     # PostgreSQL 18.6.1 and later bundle the library.
     runs-on: >-
       ${{ (github.event.pull_request.head.repo.fork
-      || github.event.pull_request.user.login == 'dependabot[bot]')
+      || github.event.pull_request.user.login == 'dependabot[bot]'
+      || vars.UBICLOUD_RUNNERS == 'off')
       && 'ubuntu-24.04' || 'ubicloud-standard-2' }}
     timeout-minutes: 30
     steps:

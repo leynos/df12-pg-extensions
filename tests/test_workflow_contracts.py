@@ -384,7 +384,8 @@ def test_ci_triggers(ci: dict[str, Any]) -> None:
 #: triggered the run, so a person pushing to a Dependabot branch would flip it.
 RUNNER_SELECTION = (
     "${{ (github.event.pull_request.head.repo.fork "
-    "|| github.event.pull_request.user.login == 'dependabot[bot]') "
+    "|| github.event.pull_request.user.login == 'dependabot[bot]' "
+    "|| vars.UBICLOUD_RUNNERS == 'off') "
     "&& 'ubuntu-latest' || 'ubicloud-standard-2' }}"
 )
 
@@ -398,12 +399,14 @@ RUNNER_SELECTIONS = {
 }
 
 
-def select_runner(declaration: str, *, fork: bool | None, author: str) -> str:
+def select_runner(
+    declaration: str, *, fork: bool | None, author: str, switch: str = ""
+) -> str:
     """Evaluate the runner-selection expression for one event.
 
-    Only the shape this repository writes is modelled: the fork field or the
-    Dependabot author test, then the hosted and the owned arm. Anything else
-    raises, so a changed expression cannot be silently mis-evaluated.
+    Only the shape this repository writes is modelled: the fork field, the
+    Dependabot author test or the runner switch, then the hosted and the owned
+    arm. Anything else raises, so a changed expression cannot be silently mis-evaluated.
 
     Parameters
     ----------
@@ -413,6 +416,8 @@ def select_runner(declaration: str, *, fork: bool | None, author: str) -> str:
         The fork field's value, or None when the event has no pull request.
     author
         The pull request's author login, or an empty string without one.
+    switch
+        The ``UBICLOUD_RUNNERS`` repository variable, empty while unset.
 
     Returns
     -------
@@ -421,7 +426,7 @@ def select_runner(declaration: str, *, fork: bool | None, author: str) -> str:
     """
     arms = dict(RUNNER_SELECTIONS.values())
     assert declaration in arms, f"unmodelled expression: {declaration!r}"
-    hosted = bool(fork) or author == "dependabot[bot]"
+    hosted = bool(fork) or author == "dependabot[bot]" or switch == "off"
     return arms[declaration] if hosted else "ubicloud-standard-2"
 
 
@@ -451,6 +456,19 @@ def test_every_ci_job_lands_where_the_event_requires(
         assert landed == expected_here, (
             f"{job}: {event} lands on {landed!r}, not {expected_here!r}"
         )
+
+
+def test_the_switch_moves_every_ci_job_to_a_hosted_runner(ci: dict[str, Any]) -> None:
+    """Only ``'off'`` moves a person's pull request off Ubicloud."""
+    for job, spec in ci["jobs"].items():
+        for switch, expected in (
+            ("off", RUNNER_SELECTIONS[job][1]),
+            ("on", "ubicloud-standard-2"),
+        ):
+            landed = select_runner(
+                spec["runs-on"], fork=False, author="alice", switch=switch
+            )
+            assert landed == expected, f"{job}: {switch!r} lands on {landed!r}"
 
 
 def test_ci_jobs_run_on_ubicloud_standard_2_except_for_forks_and_dependabot(

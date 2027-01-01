@@ -97,10 +97,12 @@ Updating the image digest: run
   nothing on a public repository, and the pull request's author is tested, not
   `github.actor`, which is whoever triggered the run) falls back to
   `ubuntu-latest` (`ubuntu-24.04` for `smoke-build`, whose PostgreSQL 17 needs
-  `libxml2.so.2`); a Dependabot pull request therefore builds cold. A `checks`
-  job runs `make check-fmt`, markdownlint, the pinned `install-yaml-lint`
-  action, `make lint MDLINT=true` (shellcheck, ruff, yamllint and actionlint;
-  the markdownlint action has already linted the Markdown) and `make test`; a
+  `libxml2.so.2`); a Dependabot pull request therefore builds cold. Setting the
+  repository variable `UBICLOUD_RUNNERS` to `off` sends every run to the same
+  hosted arm; while it is unset, nothing changes. A `checks` job runs
+  `make check-fmt`, markdownlint, the pinned `install-yaml-lint` action,
+  `make lint MDLINT=true` (shellcheck, ruff, yamllint and actionlint; the
+  markdownlint action has already linted the Markdown) and `make test`; a
   `smoke-build` job builds the configured smoke leg, checks the archive, and
   runs the smoke test.
 - `release.yml` (tag push `v*`, one run per ref): `prepare` validates the
