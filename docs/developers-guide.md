@@ -244,3 +244,10 @@ Table: Inputs the scripts and commands read.
 on the archives named on its command line and says nothing about the release,
 so it never reads the configuration and does not fail when the configuration is
 absent or malformed.
+
+## Mutation testing
+
+`.github/workflows/mutation-testing.yml` runs mutmut daily over what changed,
+and over everything when started by hand, through the shared `shared-actions`
+workflow. It is informational: a surviving mutant points at a test gap and
+blocks nothing.
